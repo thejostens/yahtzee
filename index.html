@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Dice Card">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0b100c">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<title>Dice Score Card</title>
+<style>
+:root{--bg:#f3f1ea;--card:#fffdf7;--line:#d9d4c4;--ink:#1f2a22;--mute:#6b7468;--fill:#dcebd5;--fillink:#1f6b34;--accent:#1f6b34;--gold:#9a7400;--goldbg:#f4e8bf;--sheet:#fffdf7}
+@media (prefers-color-scheme:dark){:root{--bg:#0b100c;--card:#141c16;--line:#27332a;--ink:#dfe9dc;--mute:#8d9a8c;--fill:#284230;--fillink:#8fdc7a;--accent:#8fdc7a;--gold:#d8b23a;--goldbg:#2a2610;--sheet:#1a241c}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
+.num{font-variant-numeric:tabular-nums}
+:root{--rh:clamp(26px,calc((100dvh - 92px - env(safe-area-inset-top) - env(safe-area-inset-bottom))/18),46px)}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.bar{display:flex;align-items:center;gap:8px;padding:8px 12px 8px;max-width:760px;margin:0 auto}
+.bar h1{font-size:17px;margin:0;flex:1;letter-spacing:.2px}
+.pill{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px;min-height:36px;font-weight:600;font-size:14px}
+.pill:active{background:var(--fill)}
+</style>
+<header class="bar">
+  <h1>Dice Score Card</h1>
+  <button class="pill" id="addBtn" type="button">+ Player</button>
+  <button class="pill" id="newBtn" type="button">New game</button>
+</header>
+
+<style>
+.banner{position:fixed;left:0;right:0;top:6px;z-index:5;max-width:760px;margin:0 auto;padding:0 12px;pointer-events:none}
+.banner div{background:var(--goldbg);color:var(--gold);border-radius:12px;padding:10px 14px;font-weight:700;text-align:center}
+.wrap{max-width:760px;margin:0 auto;padding:0 8px 8px}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:16px;background:var(--card)}
+table{border-collapse:separate;border-spacing:0;width:100%}
+th,td{border-bottom:1px solid var(--line);border-right:1px solid var(--line);height:var(--rh);padding:0;text-align:center}
+tr>*:last-child{border-right:0}
+tbody tr:last-child>*{border-bottom:0}
+.lab{position:sticky;left:0;z-index:1;background:var(--card);text-align:left;padding:0 10px;font-weight:600;font-size:14px;width:112px;min-width:112px;white-space:nowrap}
+thead th{height:var(--rh)}
+.pname{width:100%;height:calc(var(--rh) - 1px);border:0;background:none;font-weight:700;font-size:15px;padding:0 6px;min-width:82px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:120px}
+.cell{width:100%;height:calc(var(--rh) - 1px);border:0;background:none;font-size:17px;font-weight:600;min-width:82px;display:block}
+.cell.on{background:var(--fill);color:var(--fillink)}
+.cell.zero{color:var(--mute)}
+.cell:active{outline:2px solid var(--accent);outline-offset:-2px}
+.sum td,.sum .lab{background:var(--bg);font-weight:700}
+.sum .lab{font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--mute)}
+.togo{font-size:12px;color:var(--mute);font-weight:500}
+.total td,.total .lab{background:var(--goldbg);color:var(--gold);height:calc(var(--rh) + 6px);font-size:19px;font-weight:800}
+.total .lab{font-size:14px;letter-spacing:1px}
+.crown{font-size:13px;margin-left:4px}
+</style>
+<div class="banner" id="banner" hidden><div id="bannerText"></div></div>
+<main class="wrap">
+  <div class="scroll"><table id="card"><thead></thead><tbody></tbody></table></div>
+</main>
+
+<style>
+.back{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center;z-index:10}
+.back[hidden]{display:none}
+.sheet{background:var(--sheet);width:100%;max-width:520px;border-radius:20px 20px 0 0;padding:16px 16px 26px;max-height:86vh;overflow:auto}
+.sheet h2{margin:0 0 2px;font-size:18px}
+.sheet p{margin:0 0 12px;color:var(--mute);font-size:14px}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:8px}
+.opt{height:52px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:19px;font-weight:700}
+.opt.sel{background:var(--fill);color:var(--fillink);border-color:var(--accent)}
+.row{display:flex;gap:8px;margin-top:14px}
+.btn{flex:1;height:50px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:700}
+.btn.go{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+.btn.warn{color:#c44}
+.name{width:100%;height:50px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:18px;padding:0 12px}
+</style>
+<style>
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:20}
+.cheer{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%) scale(.6);z-index:21;pointer-events:none;font-size:34px;font-weight:900;color:var(--gold);text-shadow:0 2px 12px rgba(0,0,0,.5);opacity:0;white-space:nowrap}
+.cheer.go{animation:cheer 1.8s ease-out}
+@keyframes cheer{0%{opacity:0;transform:translate(-50%,-50%) scale(.4) rotate(-8deg)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.15) rotate(3deg)}30%{transform:translate(-50%,-50%) scale(1) rotate(0)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-60%) scale(1)}}
+</style>
+<canvas id="fx" hidden></canvas><div class="cheer" id="cheer">🎲 FIVE OF A KIND! 🎲</div>
+<div class="back" id="back" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+
+<script>
+const CATS=[
+ {k:'u1',n:'Aces',h:'Add the 1s',up:1,o:[0,1,2,3,4,5]},
+ {k:'u2',n:'Twos',h:'Add the 2s',up:1,o:[0,2,4,6,8,10]},
+ {k:'u3',n:'Threes',h:'Add the 3s',up:1,o:[0,3,6,9,12,15]},
+ {k:'u4',n:'Fours',h:'Add the 4s',up:1,o:[0,4,8,12,16,20]},
+ {k:'u5',n:'Fives',h:'Add the 5s',up:1,o:[0,5,10,15,20,25]},
+ {k:'u6',n:'Sixes',h:'Add the 6s',up:1,o:[0,6,12,18,24,30]},
+ {k:'k3',n:'3 of a Kind',h:'Total of all dice',o:sumOpts()},
+ {k:'k4',n:'4 of a Kind',h:'Total of all dice',o:sumOpts()},
+ {k:'fh',n:'Full House',h:'25 points',o:[0,25]},
+ {k:'ss',n:'Sm Straight',h:'30 points',o:[0,30]},
+ {k:'ls',n:'Lg Straight',h:'40 points',o:[0,40]},
+ {k:'yz',n:'5 of a Kind',h:'50 points',o:[0,50]},
+ {k:'ch',n:'Chance',h:'Total of all dice',o:sumOpts()},
+ {k:'yb',n:'5 Kind Bonus',h:'100 each',o:[0,100,200,300,400,500],extra:1}
+];
+function sumOpts(){const a=[0];for(let i=5;i<=30;i++)a.push(i);return a}
+const KEY='dice-scorecard-v1';
+let state={players:[]};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9);
+
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
+function load(hot){
+  let s=hot&&hot.players?hot:null;
+  if(!s){try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}}
+  if(s&&Array.isArray(s.players)&&s.players.length)state=s;
+  else state={players:[{id:uid(),name:'Player 1',scores:{}},{id:uid(),name:'Player 2',scores:{}}]};
+}
+function calc(p){
+  let up=0,low=0,upFilled=0,filled=0;
+  for(const c of CATS){const v=p.scores[c.k];if(v==null)continue;
+    if(c.up){up+=v;upFilled++}else low+=v;
+    if(!c.extra)filled++}
+  const bonus=up>=63?35:0;
+  return{up,low,bonus,upFilled,filled,total:up+bonus+low};
+}
+function render(){
+  const P=state.players,R=P.map(calc);
+  const best=Math.max(0,...R.map(r=>r.total));
+  $('card').tHead.innerHTML='<tr><th class="lab"></th>'+P.map(p=>`<th><button class="pname" type="button" data-p="${p.id}">${esc(p.name)}</button></th>`).join('')+'</tr>';
+  let h='';
+  const sumRow=(cls,label,fn)=>`<tr class="${cls}"><th class="lab">${label}</th>${R.map((r,i)=>`<td class="num">${fn(r,i)}</td>`).join('')}</tr>`;
+  for(const c of CATS){
+    h+=`<tr><th class="lab">${c.n}</th>`+P.map(p=>{
+      const v=p.scores[c.k];
+      return `<td><button type="button" class="cell num ${v==null?'':v===0?'zero':'on'}" data-p="${p.id}" data-c="${c.k}" aria-label="${esc(p.name)} ${c.n}">${v==null?'':v}</button></td>`}).join('')+'</tr>';
+    if(c.k==='u6'){
+      h+=sumRow('sum','Bonus',r=>r.bonus?'+35':r.upFilled===6?'0':`<span class="togo">${63-r.up} to go</span>`);
+      h+=sumRow('sum','Subtotal',r=>r.up+r.bonus);
+    }
+  }
+  h+=sumRow('total','TOTAL',r=>r.total+(best>0&&r.total===best?'<span class="crown">👑</span>':''));
+  $('card').tBodies[0].innerHTML=h;
+  const done=P.length&&R.every(r=>r.filled===13);
+  $('banner').hidden=!done;
+  if(done){const w=P.filter((p,i)=>R[i].total===best).map(p=>p.name);
+    $('bannerText').textContent=w.length>1?`Tie at ${best}: ${w.join(' and ')}`:`${w[0]} wins with ${best}`}
+  save();
+}
+
+function openSheet(html){$('sheet').innerHTML=html;$('back').hidden=false}
+function closeSheet(){$('back').hidden=true;$('sheet').innerHTML=''}
+$('back').addEventListener('click',e=>{if(e.target===$('back'))closeSheet()});
+
+function scoreSheet(pid,ck){
+  const p=state.players.find(x=>x.id===pid),c=CATS.find(x=>x.k===ck),cur=p.scores[ck];
+  openSheet(`<h2>${c.n}</h2><p>${esc(p.name)} · ${c.h}</p>
+   <div class="opts">${c.o.map(v=>`<button type="button" class="opt num ${cur===v?'sel':''}" data-v="${v}">${v}</button>`).join('')}</div>
+   <div class="row"><button type="button" class="btn" data-act="clear">Clear box</button><button type="button" class="btn" data-act="close">Cancel</button></div>`);
+  $('sheet').onclick=e=>{
+    const b=e.target.closest('button');if(!b)return;
+    if(b.dataset.v!=null){const nv=+b.dataset.v;if((ck==='yz'&&nv===50&&cur!==50)||(ck==='yb'&&nv>(cur||0)))celebrate();p.scores[ck]=nv}
+    else if(b.dataset.act==='clear')delete p.scores[ck];
+    closeSheet();render();
+  };
+}
+function playerSheet(pid){
+  const p=state.players.find(x=>x.id===pid);
+  openSheet(`<h2>Player</h2><p>Change the name or take this player off the card.</p>
+   <input class="name" id="nameIn" maxlength="16" autocomplete="off" value="${esc(p.name)}">
+   <div class="row"><button type="button" class="btn go" data-act="ok">Save</button></div>
+   <div class="row">${state.players.length>1?'<button type="button" class="btn warn" data-act="rm">Remove player</button>':''}<button type="button" class="btn" data-act="close">Cancel</button></div>`);
+  const ok=()=>{p.name=$('nameIn').value.trim()||p.name;closeSheet();render()};
+  $('nameIn').addEventListener('keydown',e=>{if(e.key==='Enter')ok()});
+  $('sheet').onclick=e=>{
+    const b=e.target.closest('button');if(!b)return;
+    if(b.dataset.act==='ok')return ok();
+    if(b.dataset.act==='rm')state.players=state.players.filter(x=>x.id!==pid);
+    closeSheet();render();
+  };
+}
+function newGameSheet(){
+  openSheet(`<h2>New game</h2><p>This clears every score. Players and names stay.</p>
+   <div class="row"><button type="button" class="btn go" data-act="ok">Clear scores</button><button type="button" class="btn" data-act="close">Cancel</button></div>`);
+  $('sheet').onclick=e=>{
+    const b=e.target.closest('button');if(!b)return;
+    if(b.dataset.act==='ok')state.players.forEach(p=>p.scores={});
+    closeSheet();render();
+  };
+}
+$('card').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.c)scoreSheet(b.dataset.p,b.dataset.c);else if(b.dataset.p)playerSheet(b.dataset.p);
+});
+$('addBtn').addEventListener('click',()=>{
+  if(state.players.length>=8)return;
+  state.players.push({id:uid(),name:'Player '+(state.players.length+1),scores:{}});render();
+});
+$('newBtn').addEventListener('click',newGameSheet);
+
+function celebrate(){
+  const ch=$('cheer');ch.classList.remove('go');void ch.offsetWidth;ch.classList.add('go');
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches){ch.style.opacity=1;setTimeout(()=>ch.style.opacity='',1800);return}
+  const cv=$('fx'),x=cv.getContext('2d'),dpr=Math.min(2,devicePixelRatio||1),W=innerWidth,H=innerHeight;
+  cv.width=W*dpr;cv.height=H*dpr;cv.hidden=false;x.setTransform(dpr,0,0,dpr,0,0);
+  const cols=['#f5c542','#8fdc7a','#ff6b6b','#5bc0eb','#c77dff','#ffffff'];
+  const P=[];for(let i=0;i<160;i++){const side=i%2,a=(side?Math.PI*0.62:Math.PI*0.38)+(Math.random()-.5)*.7,v=9+Math.random()*11;
+    P.push({x:side?W+10:-10,y:H*.72,vx:Math.cos(a)*v*(side?1:1),vy:-Math.sin(a)*v,w:6+Math.random()*6,h:4+Math.random()*5,r:Math.random()*6,vr:(Math.random()-.5)*.4,c:cols[i%cols.length]})}
+  const t0=performance.now();
+  (function tick(t){const el=t-t0;x.clearRect(0,0,W,H);
+    for(const p of P){p.vy+=.28;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;
+      x.save();x.translate(p.x,p.y);x.rotate(p.r);x.globalAlpha=Math.max(0,1-el/2600);x.fillStyle=p.c;x.fillRect(-p.w/2,-p.h/2,p.w,p.h*Math.abs(Math.cos(p.r*2))+1);x.restore()}
+    if(el<2600)requestAnimationFrame(tick);else{x.clearRect(0,0,W,H);cv.hidden=true}})(t0);
+}
+function start(d){load(d);render()}
+const hot=window.claude&&window.claude.hot;
+try{if(hot&&hot.snapshot)hot.snapshot(()=>state)}catch(e){}
+let hd=null;try{hd=hot&&hot.data||null}catch(e){}
+start(hd||{});
+try{if(hot&&hot.ready)hot.ready(d=>{if(d&&Array.isArray(d.players)&&d.players.length){state=d;render()}})}catch(e){}
+</script>
+</body>
+</html>
