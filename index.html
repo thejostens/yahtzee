@@ -44,7 +44,7 @@ svg.die{display:block;filter:drop-shadow(0 1px 1px rgba(0,0,0,.35));flex:none}
 .status b{color:var(--gold);font:400 14px var(--disp);letter-spacing:.5px}
 </style>
 <header class="top">
-  <div class="logo">
+  <div class="logo" id="logo" role="button" tabindex="0" aria-label="About and updates" style="cursor:pointer">
     <div class="dice" id="logoDice"></div>
     <div><small>JOSTEN</small><h1>Yahtzee</h1></div>
   </div>
@@ -361,6 +361,34 @@ function celebrate(big,small,mode){
       x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-p.w/2,-p.h/2,p.w,p.h*Math.abs(Math.cos(p.r*2))+1);x.restore()}
     if(el<LIFE)requestAnimationFrame(tick);else{x.clearRect(0,0,W,H);cv.hidden=true}})(t0);
 }
+
+/* ---- self-update: compares this page's build with version.json on the server ---- */
+const BUILD='2026.12.27b';
+async function remoteBuild(){const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;return (await r.json()).build}
+function loadBuild(v){try{sessionStorage.setItem('upd',v)}catch(e){}location.replace(location.pathname+'?v='+encodeURIComponent(v))}
+async function autoUpdate(){
+  try{const v=await remoteBuild();if(!v||v===BUILD)return;
+    let tried=null;try{tried=sessionStorage.getItem('upd')}catch(e){}
+    if(tried!==v&&$('back').hidden)loadBuild(v)}catch(e){}
+}
+function aboutSheet(){
+  openSheet(`<div class="shead"><h2>${document.title}</h2><p>Version ${BUILD}. The app checks for a new version each time you open it.</p></div>
+   <div class="sbody"><p id="updMsg" style="text-align:center;color:var(--mute);font-size:14px;min-height:20px;margin:6px 0 10px"></p>
+   <div class="row"><button type="button" class="btn go" data-act="check">Check for updates</button></div>
+   <div class="row"><button type="button" class="btn" data-act="reload">Reload anyway</button><button type="button" class="btn" data-act="close">Close</button></div></div>`);
+  $('sheet').onclick=async e=>{
+    const b=e.target.closest('button');if(!b)return;const a=b.dataset.act;
+    if(a==='close')return closeSheet();
+    if(a==='reload')return location.replace(location.pathname+'?r='+Date.now());
+    const m=$('updMsg');m.textContent='Checking...';
+    try{const v=await remoteBuild();if(v&&v!==BUILD){m.textContent='New version found. Loading it now...';loadBuild(v)}else m.textContent='You have the latest version. Your scores are safe either way.'}
+    catch(e){m.textContent='Could not check. Are you online?'}
+  };
+}
+$('logo').addEventListener('click',aboutSheet);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)autoUpdate()});
+autoUpdate();
+try{if(sessionStorage.getItem('upd')===BUILD&&!sessionStorage.getItem('updShown')){sessionStorage.setItem('updShown','1');celebrate('Updated!','You have the latest version')}}catch(e){}
 function start(d){load(d);render()}
 const hot=window.claude&&window.claude.hot;
 try{if(hot&&hot.snapshot)hot.snapshot(()=>state)}catch(e){}
