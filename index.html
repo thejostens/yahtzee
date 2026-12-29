@@ -57,12 +57,18 @@ svg.die{display:block;filter:drop-shadow(0 1px 1px rgba(0,0,0,.35));flex:none}
 .wrap{max-width:620px;margin:0 auto;padding:0 8px}
 .scroll{overflow-x:auto;border:1px solid var(--line);border-radius:16px;background:rgba(0,0,0,.22)}
 table{border-collapse:separate;border-spacing:0;width:100%}
-th,td{border-bottom:1px solid var(--line);border-right:1px solid var(--line);height:var(--rh);padding:0;text-align:center}
+th,td{border-bottom:1px solid rgba(225,255,225,.34);border-right:1px solid var(--line);height:var(--rh);padding:0;text-align:center}
 tr>*:last-child{border-right:0}
 tbody tr:last-child>*{border-bottom:0}
 .lab{position:sticky;left:0;z-index:1;background:#0f2f1d;text-align:left;padding:0 8px;font-weight:600;font-size:13.5px;width:122px;min-width:122px;white-space:nowrap}
 .labbtn{width:100%;height:calc(var(--rh) - 1px);border:0;background:none;padding:0;text-align:left;font:inherit;display:flex;align-items:center;gap:7px}
 .labbtn:active{opacity:.6}
+.lab.need{box-shadow:inset 4px 0 0 var(--gold)}
+.lab.need .labbtn{color:var(--gold2)}
+.lab.done .labbtn{opacity:.5}
+tbody tr.needrow td{border-bottom-color:rgba(242,193,78,.55)}
+.cell.open{background:rgba(242,193,78,.16);box-shadow:inset 0 0 0 2px rgba(242,193,78,.75)}
+.cell.open::after{content:'open';font:700 10px/1 -apple-system,system-ui,sans-serif;letter-spacing:1.5px;text-transform:uppercase;color:var(--gold2);opacity:.85}
 thead th{background:#0f2f1d}
 thead th.cur{background:linear-gradient(180deg,#5a4712,#3a300f)}
 .pname{width:100%;height:calc(var(--rh) - 1px);border:0;background:none;font-weight:700;font-size:14px;padding:0 4px;min-width:78px;display:flex;align-items:center;justify-content:center;gap:5px}
@@ -220,9 +226,10 @@ function render(){
   let h='';
   const sumRow=(cls,label,fn,tdc)=>`<tr class="${cls}"><th class="lab">${label}</th>${R.map((r,i)=>`<td class="num ${i===upIdx?'cur ':''}${tdc?tdc(r):''}"${cls==='total'?` data-tot="${P[i].id}"`:''}>${fn(r,i)}</td>`).join('')}</tr>`;
   for(const c of CATS){
-    h+=`<tr><th class="lab"><button type="button" class="labbtn" data-info="${c.k}" aria-label="What is ${c.n}?">${die(c.ic,17)}${c.n}</button></th>`+P.map((p,i)=>{
+    const need=upIdx>=0&&!c.extra&&P[upIdx].scores[c.k]==null,st=c.extra||upIdx<0?'':need?' need':' done';
+    h+=`<tr class="${need?'needrow':''}"><th class="lab${st}"><button type="button" class="labbtn" data-info="${c.k}" aria-label="What is ${c.n}?">${die(c.ic,17)}${c.n}</button></th>`+P.map((p,i)=>{
       const v=p.scores[c.k];
-      return `<td class="${i===upIdx?'cur':''}"><button type="button" class="cell num ${v==null?'':v===0?'zero':'on'}" data-p="${p.id}" data-c="${c.k}" aria-label="${esc(p.name)} ${c.n}">${v==null?'':v}</button></td>`}).join('')+'</tr>';
+      return `<td class="${i===upIdx?'cur':''}"><button type="button" class="cell num ${v==null?(i===upIdx&&!c.extra?'open':''):v===0?'zero':'on'}" data-p="${p.id}" data-c="${c.k}" aria-label="${esc(p.name)} ${c.n}">${v==null?'':v}</button></td>`}).join('')+'</tr>';
     if(c.k==='u6'){
       h+=sumRow('sum','Bonus',r=>r.bonus?'+35 ✓':r.upFilled===6?'0':`<small>${63-r.up} to go</small><div class="bar"><u style="width:${Math.min(100,r.up/63*100)}%"></u></div>`,r=>'bon'+(r.bonus?' got':''));
       h+=sumRow('sum','Subtotal',r=>r.up+r.bonus);
@@ -363,7 +370,7 @@ function celebrate(big,small,mode){
 }
 
 /* ---- self-update: compares this page's build with version.json on the server ---- */
-const BUILD='2026.12.27b';
+const BUILD='2026.12.29a';
 async function remoteBuild(){const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;return (await r.json()).build}
 function loadBuild(v){try{sessionStorage.setItem('upd',v)}catch(e){}location.replace(location.pathname+'?v='+encodeURIComponent(v))}
 async function autoUpdate(){
